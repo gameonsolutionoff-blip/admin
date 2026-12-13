@@ -260,10 +260,11 @@ const toLegacyNewsFeed = (item) => ({
 // already in Firestore). The form ids are public ids, not secrets.
 // -----------------------------------------------------------------------
 const CRM_BASE_URL = "https://chat.axxeler.in";
-const CRM_CONTACT_FORM_ID = "L2KffdUYVG2ZI1xk"; // "Contact Us" website form
-const CRM_TURF_FORM_ID = ""; // "Turf Calculator" website form
-// Must be listed in both forms' allowed domains in the CRM.
-const CRM_ORIGIN = "https://gameonsolution.in";
+const CRM_CONTACT_FORM_ID = "L2KffdUYVG2ZI1xk"; // "Contact us" website form
+const CRM_TURF_FORM_ID = ""; // paste the "Turf Calculator" form id here once it exists in the CRM
+// Must match EXACTLY one entry in the form's "Allowed websites" in the CRM
+// (https://www.gameonsolution.in and https://gameonsolution.in are different).
+const CRM_ORIGIN = "https://www.gameonsolution.in";
 
 // Adjust the keys below to the turf form's real field names.
 const isTurfSubmission = (body) =>
@@ -292,6 +293,7 @@ const forwardToCrm = (docId, body) => {
           signal: AbortSignal.timeout(8000),
         });
         // Done on success, or on a client error that retrying cannot fix.
+        if (res.ok) console.log(`CRM forwarded ${docId} -> form ${formId}`);
         if (res.ok || (res.status >= 400 && res.status < 500 && res.status !== 429)) {
           if (!res.ok) console.error(`CRM rejected ${docId}: HTTP ${res.status}`);
           return;
