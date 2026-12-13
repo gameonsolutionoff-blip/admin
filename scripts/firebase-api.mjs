@@ -257,17 +257,13 @@ const toLegacyNewsFeed = (item) => ({
 // Firestore is also sent (server-side, so no secret ever reaches a browser) to
 // the CRM's website-embed endpoint. Fire-and-forget: it never slows down or
 // breaks the visitor's request, and a CRM outage never loses the lead (it is
-// already in Firestore). Disabled when CRM_BASE_URL is not set.
-//
-//   CRM_BASE_URL          https://chat.axxeler.in
-//   CRM_CONTACT_FORM_ID   public id of the "Contact Us" website form in the CRM
-//   CRM_TURF_FORM_ID      public id of the "Turf Calculator" website form
-//   CRM_ORIGIN            an origin listed in both forms' allowed domains
-// ---------------------------------------------------------------------------
-const CRM_BASE_URL = (process.env.CRM_BASE_URL || "").replace(/\/$/, "");
-const CRM_CONTACT_FORM_ID = process.env.CRM_CONTACT_FORM_ID || "";
-const CRM_TURF_FORM_ID = process.env.CRM_TURF_FORM_ID || "";
-const CRM_ORIGIN = process.env.CRM_ORIGIN || "https://gameonsolution.in";
+// already in Firestore). The form ids are public ids, not secrets.
+// -----------------------------------------------------------------------
+const CRM_BASE_URL = "https://chat.axxeler.in";
+const CRM_CONTACT_FORM_ID = "dggbA-4VYtZcO3py"; // "Contact Us" website form
+const CRM_TURF_FORM_ID = "L2KffdUYVG2ZI1xk"; // "Turf Calculator" website form
+// Must be listed in both forms' allowed domains in the CRM.
+const CRM_ORIGIN = "https://gameonsolution.in";
 
 // Adjust the keys below to the turf form's real field names.
 const isTurfSubmission = (body) =>
