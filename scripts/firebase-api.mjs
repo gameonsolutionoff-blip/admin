@@ -260,8 +260,8 @@ const toLegacyNewsFeed = (item) => ({
 // already in Firestore). The form ids are public ids, not secrets.
 // -----------------------------------------------------------------------
 const CRM_BASE_URL = "https://chat.axxeler.in";
-const CRM_CONTACT_FORM_ID = "dggbA-4VYtZcO3py"; // "Contact Us" website form
-const CRM_TURF_FORM_ID = "L2KffdUYVG2ZI1xk"; // "Turf Calculator" website form
+const CRM_CONTACT_FORM_ID = "L2KffdUYVG2ZI1xk"; // "Contact Us" website form
+const CRM_TURF_FORM_ID = ""; // "Turf Calculator" website form
 // Must be listed in both forms' allowed domains in the CRM.
 const CRM_ORIGIN = "https://gameonsolution.in";
 
