@@ -252,6 +252,63 @@ const toLegacyNewsFeed = (item) => ({
   mediaUrl: item.mediaUrl || item.imageUrl || "",
 });
 
+// ---------------------------------------------------------------------------
+// CRM forwarding. Every public contact / turf-lead submission that is saved to
+// Firestore is also sent (server-side, so no secret ever reaches a browser) to
+// the CRM's website-embed endpoint. Fire-and-forget: it never slows down or
+// breaks the visitor's request, and a CRM outage never loses the lead (it is
+// already in Firestore). Disabled when CRM_BASE_URL is not set.
+//
+//   CRM_BASE_URL          https://chat.axxeler.in
+//   CRM_CONTACT_FORM_ID   public id of the "Contact Us" website form in the CRM
+//   CRM_TURF_FORM_ID      public id of the "Turf Calculator" website form
+//   CRM_ORIGIN            an origin listed in both forms' allowed domains
+// ---------------------------------------------------------------------------
+const CRM_BASE_URL = (process.env.CRM_BASE_URL || "").replace(/\/$/, "");
+const CRM_CONTACT_FORM_ID = process.env.CRM_CONTACT_FORM_ID || "";
+const CRM_TURF_FORM_ID = process.env.CRM_TURF_FORM_ID || "";
+const CRM_ORIGIN = process.env.CRM_ORIGIN || "https://gameonsolution.in";
+
+// Adjust the keys below to the turf form's real field names.
+const isTurfSubmission = (body) =>
+  body.formType === "turf" ||
+  body.source === "turf" ||
+  body.turfType !== undefined ||
+  body.area !== undefined ||
+  body.area_sqft !== undefined;
+
+const forwardToCrm = (docId, body) => {
+  if (!CRM_BASE_URL) return;
+  const formId = isTurfSubmission(body) ? CRM_TURF_FORM_ID : CRM_CONTACT_FORM_ID;
+  if (!formId) return;
+
+  // eslint-disable-next-line no-unused-vars
+  const { createdAt, updatedAt, debugError, ...fields } = body;
+  const payload = JSON.stringify({ submission_id: docId, fields });
+
+  (async () => {
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        const res = await fetch(`${CRM_BASE_URL}/api/embed/${formId}/submit`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Origin: CRM_ORIGIN },
+          body: payload,
+          signal: AbortSignal.timeout(8000),
+        });
+        // Done on success, or on a client error that retrying cannot fix.
+        if (res.ok || (res.status >= 400 && res.status < 500 && res.status !== 429)) {
+          if (!res.ok) console.error(`CRM rejected ${docId}: HTTP ${res.status}`);
+          return;
+        }
+      } catch (err) {
+        console.error(`CRM forward error for ${docId}:`, err.message);
+      }
+      await new Promise((r) => setTimeout(r, attempt * 1500));
+    }
+    console.error(`CRM forward gave up for ${docId}`);
+  })();
+};
+
 const handleLegacyV1 = async (req, res, segments) => {
   const resource = (segments[2] || "").toLowerCase();
 
@@ -283,6 +340,7 @@ const handleLegacyV1 = async (req, res, segments) => {
       updatedAt: null,
     };
     const id = await addDocAdmin("contacts", contact);
+    forwardToCrm(id, body);
     send(res, 200, { id, ...contact });
     return true;
   }
@@ -342,6 +400,7 @@ const handleCollection = async (req, res, segments, config) => {
       updatedAt: null,
     };
     const newId = await addDocAdmin(config.key, item);
+    if (config.key === "contacts") forwardToCrm(newId, body);
     send(res, 200, { success: true, id: newId });
     return;
   }
